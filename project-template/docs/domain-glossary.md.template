@@ -1,0 +1,10 @@
+# Domain Glossary
+
+[CUSTOMIZE: Add your project's domain-specific terminology here]
+
+This glossary helps agents understand domain concepts and use consistent terminology across the codebase.
+
+| Term | Definition | C# Name |
+|---|---|---|
+| [CUSTOMIZE: Domain term] | [Definition] | [PascalCase class/property name] |
+| [CUSTOMIZE: Domain term] | [Definition] | [PascalCase class/property name] |

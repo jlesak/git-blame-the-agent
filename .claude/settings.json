@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet build*)",
+      "Bash(dotnet test*)",
+      "Bash(dotnet ef*)",
+      "Bash(dotnet run*)",
+      "Bash(docker compose*)",
+      "Bash(git *)",
+      "Bash(ls *)",
+      "Bash(cat *)",
+      "Bash(mkdir *)",
+      "Read(*)",
+      "Edit(*)",
+      "Write(*)",
+      "Glob(*)",
+      "Grep(*)",
+      "Skill(tdd)",
+      "Skill(quality-gate)",
+      "Skill(superpowers:writing-plans)",
+      "Skill(superpowers:verification-before-completion)",
+      "Skill(superpowers:finishing-a-development-branch)"
+    ]
+  }
+}

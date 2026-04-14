@@ -1,0 +1,62 @@
+# API Conventions
+
+[CUSTOMIZE: Adjust these conventions for your project]
+
+## URL Structure
+
+```
+/api/v1/{feature-area}/{resource}
+/api/v1/{feature-area}/{resource}/{id}
+/api/v1/{feature-area}/{resource}/{id}/{sub-resource}
+```
+
+## HTTP Methods
+
+| Method | Use | Success Status |
+|---|---|---|
+| GET | Retrieve resource(s) | 200 OK |
+| POST | Create a resource | 201 Created |
+| PUT | Full update of a resource | 200 OK |
+| PATCH | Partial update | 200 OK |
+| DELETE | Remove a resource | 204 No Content |
+
+## Request/Response Format
+
+- JSON with camelCase property names
+- Dates in ISO 8601 format (`2026-01-15T10:30:00Z`)
+- All responses use ProblemDetails (RFC 9457) for errors
+
+## Error Responses
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "Country with ID '...' was not found."
+}
+```
+
+## Pagination
+
+Query parameters:
+- `offset` — number of items to skip (default: 0)
+- `limit` — number of items to return (default: 20, max: 100)
+
+Response headers:
+- `X-Total-Count` — total number of items matching the query
+
+## Filtering
+
+- Query parameters for simple filters: `?status=active&country=CZ`
+- Comma-separated values for multi-value: `?status=active,pending`
+
+## Sorting
+
+- `sort` parameter with field name: `?sort=name`
+- Prefix with `-` for descending: `?sort=-createdAt`
+
+## Idempotency
+
+- GET, PUT, DELETE are idempotent
+- POST is not idempotent

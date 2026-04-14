@@ -1,0 +1,183 @@
+# [CUSTOMIZE: Project Name]
+
+## Project Overview
+
+[CUSTOMIZE: 2-3 sentences about what this project does, who consumes it, and what problem it solves]
+
+- **Runtime:** .NET 10, Minimal APIs
+- **Database:** [CUSTOMIZE: e.g., PostgreSQL 17 with EF Core + snake_case naming]
+- **Frontend:** [CUSTOMIZE: e.g., No frontend — API only, consumed by downstream systems]
+- **API docs:** Scalar UI (development only) at `/scalar/v1`
+
+## Reference Documentation
+
+| File | Contents |
+|---|---|
+| `docs/domain-glossary.md` | Domain term reference |
+| `docs/api-conventions.md` | REST conventions: URLs, HTTP methods, pagination, filtering, sorting |
+| `docs/progress/SPRINT_LOG.md` | Sprint log and backlog priority table |
+| `docs/knowledge/patterns.md` | Established project patterns |
+| `docs/knowledge/gotchas.md` | Known pitfalls and anti-patterns |
+| `docs/knowledge/decisions.md` | Architectural decision records |
+| `docs/specs/todo/` | Pending UC specs (not yet started) |
+| `docs/specs/in-progress/` | Active UC specs (currently being implemented) |
+| `docs/specs/done/` | Completed and merged UC specs |
+
+## Architecture
+
+### Vertical Slices with REPR Pattern (Request-Endpoint-Response)
+
+Each endpoint is its own class implementing `IEndpoint`. Endpoints are auto-discovered via assembly scanning and registered in DI.
+
+**Core principles:**
+- NO MediatR, NO AutoMapper, NO Controllers
+- FluentResults for all business logic outcomes (no exceptions for flow control)
+- FluentValidation for input validation
+- DbContext injected directly — NO repository pattern
+- Primary constructors for DI injection
+
+### Code Organization
+
+- Each class, record, interface, or enum MUST be in its own file
+- File name MUST match the type name
+- NO Request/Response records nested inside Endpoint files — separate files always
+
+### Entity ID Convention
+
+- All entity primary keys MUST use `Guid`
+- Generate with `Guid.NewGuid()` or let EF Core handle via `ValueGeneratedOnAdd`
+
+### Date/Time
+
+- Use .NET's built-in `TimeProvider` — inject directly
+- Use `timeProvider.GetUtcNow()` for current time
+- NO `DateTime.Now`, NO `DateTime.UtcNow`, NO custom `IDateTimeProvider`
+
+### Error Handling
+
+FluentResults error types map to HTTP status codes:
+
+| Error Type | HTTP Status |
+|---|---|
+| `NotFoundError` | 404 Not Found |
+| `ValidationError` | 422 Unprocessable Entity |
+| `ConflictError` | 409 Conflict |
+| (unmatched) | 500 Internal Server Error |
+
+[CUSTOMIZE: Add/remove error types for your project]
+
+See `docs/api-conventions.md` for full REST conventions.
+
+## Naming Conventions
+
+| What | Convention | Example |
+|---|---|---|
+| C# classes, properties | PascalCase | `CountryMapping` |
+| Database columns | snake_case | `country_code` |
+| API routes | kebab-case | `/api/v1/country-mappings` |
+| File names | PascalCase matching class name | `CreateCountryEndpoint.cs` |
+| Request/Response files | `{Action}{Entity}Request.cs` | `CreateRegionRequest.cs` |
+| Test methods | MethodName_StateUnderTest_ExpectedBehavior | `Handle_DuplicateCode_ReturnsConflict` |
+
+## Testing Conventions
+
+- **Pyramid:** ~80% unit (handlers, validators, value objects), ~20% integration (DB + one happy-path E2E per endpoint)
+- **Stack:** NSubstitute / FluentAssertions / Bogus / Testcontainers + Respawn
+- **TDD:** red-green-refactor, Arrange-Act-Assert pattern
+
+[CUSTOMIZE: Adjust test stack and ratios for your project]
+
+## Pipeline Configuration
+
+```
+mode: pair  # pair | autonomous
+```
+
+[CUSTOMIZE: Set your default pipeline mode]
+
+### Pipeline Modes
+
+**Pair mode** — All questions, decisions, and ideas are surfaced to the human via `AskUserQuestion`. Human approves work items after design review and diffs after implementation.
+
+**Autonomous mode** — Questions and decisions are handled by spawning a separate Opus consultant agent with full context. Iterative review loops run automatically until clean. Proceeds without human intervention.
+
+## Agent Workflow
+
+Three agents collaborate with iterative review loops:
+
+1. **Designer** — Designs features as atomic work items. Explores codebase, researches patterns, outputs structured markdown.
+2. **Reviewer** — Independent critical review of both designs and code. Produces severity-rated findings. Loops until zero CRITICAL/HIGH issues.
+3. **Builder** — Implements work items using strict TDD (red-green-refactor). One work item per session.
+
+### Pipeline Flow
+
+```
+UC Spec → Designer (atomic work items)
+        → Reviewer (design review) ←→ Designer (revise) — loop until clean
+        → Builder (TDD per work item)
+        → Reviewer (code review) ←→ Builder (fix) — loop until clean
+        → Quality Gate (build + test + full review)
+        → Merge to main
+```
+
+### Task Tracking
+
+Spec files in `docs/specs/` are the single source of truth for UC status:
+
+```
+docs/specs/todo/        ← Not started
+docs/specs/in-progress/ ← Currently being implemented
+docs/specs/done/        ← Completed and merged
+```
+
+**Rules:**
+1. **Session start:** Read `docs/specs/in-progress/` first — resume any interrupted UC. Then read `docs/specs/todo/`.
+2. **Starting a UC:** Move spec from `todo/` to `in-progress/`, update `Status:` to `in-progress`, update SPRINT_LOG.md.
+3. **Completing a UC:** Move spec from `in-progress/` to `done/`, update `Status:` to `done`.
+4. **Sprint log:** Update `docs/progress/SPRINT_LOG.md` at the end of every session.
+5. **Never implement a UC whose spec is still in `todo/`** — designer must produce work items first.
+
+### Session Start Checklist
+
+```bash
+git log --oneline -10              # What was done last?
+ls docs/specs/in-progress/         # Any interrupted UC?
+cat docs/progress/SPRINT_LOG.md    # Last session's "Next" section
+ls docs/specs/todo/                # What's next?
+```
+
+### Session End Checklist
+
+```bash
+git add + git commit               # Even WIP on feature branch
+# Update SPRINT_LOG.md             # Completed items, blockers, next
+# If mid-UC: confirm spec is in docs/specs/in-progress/
+# If UC complete: move spec to docs/specs/done/
+```
+
+## Build & Test Commands
+
+[CUSTOMIZE: Replace with your project's commands]
+
+```bash
+dotnet build
+dotnet test
+dotnet ef migrations add MigrationName -p src/YourProject
+docker compose up -d
+dotnet ef database update -p src/YourProject
+```
+
+## Git Workflow
+
+[CUSTOMIZE: Adjust for your team's workflow]
+
+- Create feature branch: `git checkout -b feature/{uc-slug}`
+- Merge to main: `git checkout main && git merge feature/{uc-slug} --no-ff`
+- After merge: delete feature branch
+
+## Code Quality Principles
+
+- **DRY** — Don't Repeat Yourself; extract shared logic
+- **YAGNI** — You Aren't Gonna Need It; don't build for hypothetical future needs
+- **Separation of Concerns** — each type/file has one responsibility
+- **Karpathy Guidelines** — Think before coding, simplicity first, surgical changes, goal-driven execution
